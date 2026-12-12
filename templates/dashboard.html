@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard điểm sinh viên</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+</head>
+<body>
+<main class="container">
+  <header class="hero">
+    <div>
+      <h1>Bảng điểm sinh viên</h1>
+      <p>Quản lí điểm, xếp loại và phân phối kết quả theo lớp.</p>
+    </div>
+    <a class="docs" href="/docs">API /docs</a>
+  </header>
+
+  <nav class="filter" aria-label="Lọc theo lớp">
+    <form method="get">
+      <label for="class_name">Lớp</label>
+      <select id="class_name" name="class_name" onchange="this.form.submit()">
+        <option value="">Tất cả</option>
+        {% for item in classes %}
+        <option value="{{ item }}" {% if item == selected_class %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <div class="pills">
+      <a href="/" class="{{ 'on' if not selected_class }}">Tất cả</a>
+      {% for item in classes %}
+      <a href="/?class_name={{ item }}" class="{{ 'on' if item == selected_class }}">{{ item }}</a>
+      {% endfor %}
+    </div>
+  </nav>
+
+  <section class="kpis">
+    <article><b>{{ summary.student_count }}</b><span>Sinh viên</span></article>
+    <article><b>{{ summary.mean_score }}</b><span>Điểm trung bình</span></article>
+    <article><b>{{ summary.highest_score }}</b><span>Điểm cao nhất</span></article>
+    <article class="rate">
+      <b>{{ summary.pass_rate }}%</b><span>Tỉ lệ đạt</span>
+      <i style="--w: {{ summary.pass_rate }}%"></i>
+    </article>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <img src="/charts/distribution.png?class_name={{ selected_class }}" alt="Phân phối điểm">
+    </article>
+    <article class="card">{{ plotly_chart | safe }}</article>
+  </section>
+
+  <section class="card table-wrap">
+    <div class="table-head">
+      <h2>Danh sách sinh viên</h2>
+      <input id="q" type="search" placeholder="Tìm theo mã hoặc họ tên" aria-label="Tìm sinh viên">
+    </div>
+    <table id="tbl">
+      <thead><tr><th>#</th><th>Mã SV</th><th>Họ tên</th><th>Lớp</th>
+        <th>Tổng kết</th><th>Xếp loại</th></tr></thead>
+      <tbody>
+      {% for row in students %}
+        <tr class="{{ 'top' if loop.index <= 3 }}">
+          <td>{{ loop.index }}</td>
+          <td>{{ row.student_id }}</td><td>{{ row.full_name }}</td>
+          <td>{{ row.class_name }}</td>
+          <td><b>{{ row.total_score }}</b></td>
+          <td><span class="badge g-{{ row.classification | replace(' ', '-') | lower }}">{{ row.classification }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty">Không có sinh viên nào.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+<script>
+  const q = document.getElementById('q');
+  q.addEventListener('input', () => {
+    const s = q.value.trim().toLowerCase();
+    document.querySelectorAll('#tbl tbody tr').forEach(tr => {
+      tr.hidden = s && !tr.textContent.toLowerCase().includes(s);
+    });
+  });
+</script>
+</body>
+</html>
